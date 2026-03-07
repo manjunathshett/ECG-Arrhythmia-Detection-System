@@ -1,0 +1,145 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 210 33% 98%;
+    --foreground: 215 25% 15%;
+
+    --card: 0 0% 100%;
+    --card-foreground: 215 25% 15%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 215 25% 15%;
+
+    --primary: 210 85% 45%;
+    --primary-foreground: 0 0% 100%;
+
+    --secondary: 210 40% 94%;
+    --secondary-foreground: 210 85% 35%;
+
+    --muted: 210 25% 95%;
+    --muted-foreground: 215 15% 50%;
+
+    --accent: 170 65% 45%;
+    --accent-foreground: 0 0% 100%;
+
+    --destructive: 0 72% 55%;
+    --destructive-foreground: 0 0% 100%;
+
+    --border: 210 25% 90%;
+    --input: 210 25% 90%;
+    --ring: 210 85% 45%;
+
+    --radius: 0.75rem;
+
+    --medical-blue: 210 85% 45%;
+    --medical-blue-light: 210 80% 95%;
+    --medical-teal: 170 65% 45%;
+    --medical-teal-light: 170 60% 94%;
+    --medical-green: 145 60% 42%;
+    --medical-green-light: 145 55% 93%;
+    --medical-red: 0 72% 55%;
+    --medical-red-light: 0 65% 95%;
+    --medical-amber: 38 92% 50%;
+    --medical-amber-light: 38 85% 94%;
+    --medical-navy: 215 50% 18%;
+
+    --shadow-card: 0 1px 3px 0 hsl(210 25% 15% / 0.06), 0 1px 2px -1px hsl(210 25% 15% / 0.06);
+    --shadow-elevated: 0 4px 12px -2px hsl(210 25% 15% / 0.08), 0 2px 6px -2px hsl(210 25% 15% / 0.04);
+    --shadow-glow: 0 0 20px -4px hsl(210 85% 45% / 0.25);
+
+    --sidebar-background: 0 0% 98%;
+    --sidebar-foreground: 240 5.3% 26.1%;
+    --sidebar-primary: 240 5.9% 10%;
+    --sidebar-primary-foreground: 0 0% 98%;
+    --sidebar-accent: 240 4.8% 95.9%;
+    --sidebar-accent-foreground: 240 5.9% 10%;
+    --sidebar-border: 220 13% 91%;
+    --sidebar-ring: 217.2 91.2% 59.8%;
+  }
+
+  .dark {
+    --background: 215 30% 8%;
+    --foreground: 210 25% 92%;
+    --card: 215 28% 12%;
+    --card-foreground: 210 25% 92%;
+    --popover: 215 28% 12%;
+    --popover-foreground: 210 25% 92%;
+    --primary: 210 85% 55%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 215 25% 18%;
+    --secondary-foreground: 210 60% 80%;
+    --muted: 215 20% 16%;
+    --muted-foreground: 215 15% 55%;
+    --accent: 170 60% 50%;
+    --accent-foreground: 0 0% 100%;
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 210 40% 98%;
+    --border: 215 20% 20%;
+    --input: 215 20% 20%;
+    --ring: 210 85% 55%;
+    --sidebar-background: 240 5.9% 10%;
+    --sidebar-foreground: 240 4.8% 95.9%;
+    --sidebar-primary: 224.3 76.3% 48%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 240 3.7% 15.9%;
+    --sidebar-accent-foreground: 240 4.8% 95.9%;
+    --sidebar-border: 240 3.7% 15.9%;
+    --sidebar-ring: 217.2 91.2% 59.8%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+  }
+}
+
+@layer utilities {
+  .glass-card {
+    @apply bg-card/80 backdrop-blur-md border border-border/50 rounded-xl;
+    box-shadow: var(--shadow-card);
+  }
+  .glass-card-elevated {
+    @apply bg-card/90 backdrop-blur-md border border-border/50 rounded-xl;
+    box-shadow: var(--shadow-elevated);
+  }
+  .gradient-primary {
+    background: linear-gradient(135deg, hsl(var(--primary)), hsl(var(--medical-teal)));
+  }
+  .gradient-hero {
+    background: linear-gradient(160deg, hsl(var(--medical-blue-light)), hsl(var(--background)), hsl(var(--medical-teal-light)));
+  }
+  .text-gradient {
+    @apply bg-clip-text text-transparent;
+    background-image: linear-gradient(135deg, hsl(var(--primary)), hsl(var(--medical-teal)));
+  }
+  .glow-primary {
+    box-shadow: var(--shadow-glow);
+  }
+}
+
+/* ECG Animation */
+@keyframes ecg-line {
+  0% { stroke-dashoffset: 1000; }
+  100% { stroke-dashoffset: 0; }
+}
+@keyframes pulse-ring {
+  0% { transform: scale(0.9); opacity: 0.8; }
+  50% { transform: scale(1.1); opacity: 0.4; }
+  100% { transform: scale(0.9); opacity: 0.8; }
+}
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+.animate-ecg { animation: ecg-line 3s linear infinite; }
+.animate-pulse-ring { animation: pulse-ring 2s ease-in-out infinite; }
+.animate-float { animation: float 4s ease-in-out infinite; }
