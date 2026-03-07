@@ -1,2 +1,11 @@
-// Re-exporter for Node.js < 12.16.0
-module.exports = require('./dist/util.js')
+export { createNode } from './doc/createNode.js';
+export { debug, warn } from './log.js';
+export { createPair } from './nodes/Pair.js';
+export { findPair } from './nodes/YAMLMap.js';
+export { toJS } from './nodes/toJS.js';
+export { map as mapTag } from './schema/common/map.js';
+export { seq as seqTag } from './schema/common/seq.js';
+export { string as stringTag } from './schema/common/string.js';
+export { foldFlowLines } from './stringify/foldFlowLines.js';
+export { stringifyNumber } from './stringify/stringifyNumber.js';
+export { stringifyString } from './stringify/stringifyString.js';
