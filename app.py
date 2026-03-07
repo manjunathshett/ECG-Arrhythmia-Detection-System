@@ -1,77 +1,123 @@
-from flask import Flask, render_template, request
+from flask import Flask, request, jsonify
+import numpy as np
+import pandas as pd
+from tensorflow.keras.models import load_model
+import joblib
 from flask_cors import CORS
-from src.helper import download_hugging_face_embeddings
-from langchain_pinecone import PineconeVectorStore
-from langchain_ollama import ChatOllama
-from langchain.chains import create_retrieval_chain
-from langchain.chains.combine_documents import create_stuff_documents_chain
-from langchain_core.prompts import ChatPromptTemplate
-from dotenv import load_dotenv
-from src.prompt import *
-import os
 
 app = Flask(__name__)
+
+# Enable CORS for React frontend
 CORS(app)
 
-load_dotenv()
+# -------------------------------
+# Load Model and Scaler
+# -------------------------------
+model = load_model("model/ecg_arrhythmia_cnn_lstm.h5")
+scaler = joblib.load("model/scaler.pkl")
 
-# Pinecone API
-PINECONE_API_KEY = os.environ.get("PINECONE_API_KEY")
-os.environ["PINECONE_API_KEY"] = PINECONE_API_KEY
+# Model accuracy from training
+MODEL_ACCURACY = 94.28
 
-# Load Embeddings
-embeddings = download_hugging_face_embeddings()
+# ECG Classes
+classes = {
+    0: "Normal Beat",
+    1: "Supraventricular Beat",
+    2: "Ventricular Beat",
+    3: "Fusion Beat",
+    4: "Unknown Beat"
+}
 
-index_name = "medicalbot"
-
-# Load Pinecone index
-docsearch = PineconeVectorStore.from_existing_index(
-    index_name=index_name,
-    embedding=embeddings
-)
-
-retriever = docsearch.as_retriever(
-    search_type="similarity",
-    search_kwargs={"k": 3}
-)
-
-# -----------------------------
-# OLLAMA LLM (instead of OpenAI)
-# -----------------------------
-llm = ChatOllama(
-    model="llama3",
-    temperature=0.4
-)
-
-# Prompt
-prompt = ChatPromptTemplate.from_messages(
-    [
-        ("system", system_prompt),
-        ("human", "{input}")
-    ]
-)
-
-# RAG Chain
-question_answer_chain = create_stuff_documents_chain(llm, prompt)
-rag_chain = create_retrieval_chain(retriever, question_answer_chain)
-
-
+# -------------------------------
+# Home Route (API check)
+# -------------------------------
 @app.route("/")
-def index():
-    return render_template("chat.html")
+def home():
+    return jsonify({
+        "message": "ECG Arrhythmia Detection API Running"
+    })
+
+# -------------------------------
+# Prediction Route
+# -------------------------------
+@app.route("/predict", methods=["POST"])
+def predict():
+
+    if "file" not in request.files:
+        return jsonify({"error": "No file uploaded"}), 400
+
+    file = request.files["file"]
+
+    if file.filename == "":
+        return jsonify({"error": "No file selected"}), 400
+
+    try:
+
+        if file.filename.endswith(".csv"):
+            data = pd.read_csv(file, header=None)
+
+        elif file.filename.endswith(".xlsx"):
+            data = pd.read_excel(file, header=None)
+
+        else:
+            return jsonify({"error": "Please upload CSV or Excel file"}), 400
+
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+    # Convert dataframe to numpy
+    sample = data.values
+
+    print("Original Shape:", sample.shape)
+
+    # Remove label column if present
+    if sample.shape[1] == 188:
+        sample = sample[:, :187]
+
+    # Validate feature size
+    if sample.shape[1] != 187:
+        return jsonify({
+            "error": f"Model expects 187 ECG features but file has {sample.shape[1]}"
+        }), 400
+
+    # Replace NaN values
+    sample = np.nan_to_num(sample)
+
+    # Scale data
+    sample_scaled = scaler.transform(sample)
+
+    # Reshape for CNN-LSTM
+    sample_scaled = sample_scaled.reshape(sample_scaled.shape[0], 187, 1)
+
+    print("Model Input Shape:", sample_scaled.shape)
+
+    # Prediction
+    predictions = model.predict(sample_scaled)
+
+    predicted_classes = np.argmax(predictions, axis=1)
+
+    # Majority voting
+    values, counts = np.unique(predicted_classes, return_counts=True)
+    final_class = values[np.argmax(counts)]
+
+    # Confidence
+    confidence = float(np.mean(np.max(predictions, axis=1))) * 100
+
+    result = classes.get(int(final_class), "Unknown ECG Class")
+
+    # -------------------------------
+    # Return JSON for React
+    # -------------------------------
+    return jsonify({
+        "prediction": result,
+        "confidence": round(confidence, 2),
+        "model_accuracy": MODEL_ACCURACY,
+        "beats_analyzed": int(len(sample))
+    })
 
 
-@app.route("/get", methods=["POST"])
-def chat():
-    msg = request.form["msg"]
-    print("User:", msg)
-
-    response = rag_chain.invoke({"input": msg})
-
-    print("Bot:", response["answer"])
-
-    return str(response["answer"])
-
-
+# -------------------------------
+# Run Flask
+# -------------------------------
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=8080, debug=True)
+    app.run(debug=True)
